@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة الهندسة العكسية</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Kufi+Arabic:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0c10;
+  --bg2: #0f1218;
+  --bg3: #161b24;
+  --border: #1e2836;
+  --border2: #2a3545;
+  --accent: #00d4aa;
+  --accent2: #0099ff;
+  --text: #e2e8f0;
+  --text2: #8899aa;
+  --text3: #4a5568;
+  --green: #00d4aa;
+  --blue: #0099ff;
+  --orange: #ff6b35;
+  --purple: #9b6dff;
+  --red: #ff4757;
+  --mono: 'IBM Plex Mono', monospace;
+  --arabic: 'Noto Kufi Arabic', sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--arabic);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.3;
+  pointer-events: none;
+  z-index: 0;
+}
+body::after {
+  content: '';
+  position: fixed;
+  top: -200px; right: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(0,212,170,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo-icon {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-weight: 600; font-size: 16px; color: #000;
+}
+.logo-text h1 { font-size: 18px; font-weight: 700; }
+.logo-text p { font-size: 12px; color: var(--text2); font-family: var(--mono); }
+.status-bar { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--text2); }
+.status-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.tabs {
+  display: flex; gap: 4px;
+  margin-bottom: 1.5rem;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 4px;
+}
+.tab {
+  flex: 1; padding: 9px 12px;
+  border: none; background: transparent; border-radius: 8px;
+  cursor: pointer; font-family: var(--arabic); font-size: 13px; color: var(--text2);
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  white-space: nowrap;
+}
+.tab svg { width: 14px; height: 14px; flex-shrink: 0; }
+.tab:hover { color: var(--text); background: var(--bg3); }
+.tab.active { background: var(--bg3); color: var(--accent); border: 1px solid var(--border2); font-weight: 600; }
+.main { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+@media (max-width: 680px) { .main { grid-template-columns: 1fr; } }
+.panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg3);
+}
+.panel-title {
+  font-family: var(--mono); font-size: 11px; color: var(--text2);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  display: flex; align-items: center; gap: 6px;
+}
+.panel-title span { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot-red { background: #ff5f57; }
+.dot-yellow { background: #ffbd2e; }
+.dot-green { background: #28c840; }
+.panel-actions { display: flex; gap: 6px; }
+.icon-btn {
+  background: transparent; border: 1px solid var(--border2);
+  border-radius: 6px; padding: 4px 8px; cursor: pointer;
+  color: var(--text2); font-size: 11px; font-family: var(--mono);
+  transition: all 0.15s;
+}
+.icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+textarea {
+  width: 100%; height: 280px;
+  background: transparent; border: none; outline: none;
+  padding: 14px; font-family: var(--mono); font-size: 12.5px;
+  color: var(--text); line-height: 1.7; resize: none;
+}
+textarea::placeholder { color: var(--text3); }
+.output-panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; min-height: 340px; }
+.output-content {
+  padding: 14px; font-family: var(--mono); font-size: 12.5px;
+  color: var(--text2); line-height: 1.8; white-space: pre-wrap;
+  min-height: 280px; overflow-y: auto; max-height: 500px;
+}
+.output-content.has-result { color: var(--text); }
+.placeholder-msg { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 240px; gap: 12px; color: var(--text3); }
+.placeholder-msg svg { width: 36px; height: 36px; opacity: 0.4; }
+.placeholder-msg p { font-size: 13px; }
+.options-bar { display: flex; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+.select-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 140px; }
+.select-group label { font-family: var(--mono); font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; }
+select {
+  background: var(--bg2); border: 1px solid var(--border2); border-radius: 8px;
+  color: var(--text); font-family: var(--arabic); font-size: 12px;
+  padding: 7px 10px; outline: none; cursor: pointer; transition: border-color 0.15s;
+}
+select:focus { border-color: var(--accent); }
+.analyze-btn {
+  width: 100%; padding: 13px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none; border-radius: 10px; color: #000;
+  font-family: var(--arabic); font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin-bottom: 1rem;
+}
+.analyze-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+.analyze-btn:active { transform: translateY(0); }
+.analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.analyze-btn svg { width: 16px; height: 16px; }
+.loading { display: flex; align-items: center; gap: 10px; color: var(--accent); font-family: var(--mono); font-size: 12px; padding: 14px; }
+.loading-dots span {
+  display: inline-block; width: 5px; height: 5px;
+  background: var(--accent); border-radius: 50%; margin: 0 2px;
+  animation: bounce 1.2s infinite;
+}
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,80%,100%{transform:translateY(0);opacity:0.4} 40%{transform:translateY(-6px);opacity:1} }
+.tag {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.tag-green { background: rgba(0,212,170,0.15); color: var(--green); border: 1px solid rgba(0,212,170,0.3); }
+.tag-blue  { background: rgba(0,153,255,0.15); color: var(--blue);  border: 1px solid rgba(0,153,255,0.3); }
+.tag-orange{ background: rgba(255,107,53,0.15);color: var(--orange);border: 1px solid rgba(255,107,53,0.3); }
+.tag-purple{ background: rgba(155,109,255,0.15);color:var(--purple);border: 1px solid rgba(155,109,255,0.3);}
+.meta-row { display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; align-items: center; }
+.copy-result {
+  margin-right: auto; background: transparent;
+  border: 1px solid var(--border2); border-radius: 6px;
+  color: var(--text2); font-family: var(--mono); font-size: 10px;
+  padding: 3px 10px; cursor: pointer; transition: all 0.15s;
+}
+.copy-result:hover { border-color: var(--accent); color: var(--accent); }
+.api-section {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px; margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.api-section label { font-family: var(--mono); font-size: 11px; color: var(--text2); white-space: nowrap; }
+.api-section input {
+  flex: 1; min-width: 200px;
+  background: var(--bg3); border: 1px solid var(--border2); border-radius: 8px;
+  color: var(--text); font-family: var(--mono); font-size: 12px;
+  padding: 7px 12px; outline: none;
+}
+.api-section input:focus { border-color: var(--accent); }
+.save-key-btn {
+  background: transparent; border: 1px solid var(--accent); border-radius: 8px;
+  color: var(--accent); font-family: var(--arabic); font-size: 12px;
+  padding: 7px 14px; cursor: pointer; transition: all 0.15s;
+}
+.save-key-btn:hover { background: rgba(0,212,170,0.1); }
+.key-status { font-family: var(--mono); font-size: 11px; }
+.key-ok { color: var(--green); }
+.key-missing { color: var(--text3); }
+.section-title { color: var(--accent); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">RE</div>
+      <div class="logo-text">
+        <h1>أداة الهندسة العكسية</h1>
+        <p>reverse engineering tool v1.0</p>
+      </div>
+    </div>
+    <div class="status-bar">
+      <div class="status-dot"></div>
+      <span id="status-text">جاهز</span>
+    </div>
+  </div>
+
+  <div class="api-section">
+    <label>🔑 Anthropic API Key:</label>
+    <input type="password" id="api-key" placeholder="sk-ant-..." />
+    <button class="save-key-btn" onclick="saveKey()">حفظ</button>
+    <span class="key-status" id="key-status"><span class="key-missing">لم يتم إدخال المفتاح</span></span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('code', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      كود مصدر
+    </button>
+    <button class="tab" onclick="setTab('binary', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="8" height="8"/><rect x="14" y="2" width="8" height="8"/><rect x="2" y="14" width="8" height="8"/><rect x="14" y="14" width="8" height="8"/></svg>
+      Hex / Binary
+    </button>
+    <button class="tab" onclick="setTab('api', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
+      API / بروتوكول
+    </button>
+    <button class="tab" onclick="setTab('deobfuscate', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+      فك التشفير
+    </button>
+  </div>
+
+  <div class="options-bar" id="options-bar"></div>
+
+  <div class="main">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green"></span>
+          <span style="margin-right:8px">المدخلات</span>
+        </div>
+        <div class="panel-actions">
+          <button class="icon-btn" onclick="clearInput()">مسح</button>
+          <button class="icon-btn" onclick="pasteClipboard()">لصق</button>
+        </div>
+      </div>
+      <textarea id="main-input" placeholder="الصق الكود أو البيانات هنا..."></textarea>
+    </div>
+
+    <div class="panel output-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green"></span>
+          <span style="margin-right:8px">نتيجة التحليل</span>
+        </div>
+        <div class="panel-actions">
+          <button class="icon-btn" onclick="copyOutput()">نسخ</button>
+          <button class="icon-btn" onclick="saveOutput()">حفظ</button>
+        </div>
+      </div>
+      <div id="output-area">
+        <div class="placeholder-msg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <p>في انتظار التحليل...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="analyze-btn" id="analyze-btn" onclick="analyze()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+    تحليل الآن
+  </button>
+
+</div>
+<script>
+const TABS = {
+  code: {
+    placeholder: 'الصق الكود هنا...\n\nمثال: C, Assembly, minified JS, Python bytecode, Java...',
+    options: [
+      { id: 'lang', label: 'اللغة', opts: [['auto','تحديد تلقائي'],['c','C / C++'],['assembly','Assembly x86/x64'],['javascript','JavaScript'],['python','Python'],['java','Java / Bytecode'],['rust','Rust'],['go','Go'],['php','PHP']] },
+      { id: 'goal', label: 'هدف التحليل', opts: [['explain','شرح مفصل'],['vulnerabilities','ثغرات أمنية'],['algorithm','استخراج الخوارزمية'],['rewrite','إعادة الكتابة'],['flow','تدفق التنفيذ']] }
+    ],
+    tag: { label: 'SOURCE CODE', cls: 'tag-blue' },
+    buildPrompt(content, opts) {
+      const goalMap = {
+        explain: 'اشرح هذا الكود بالتفصيل: ما وظيفته، كيف يعمل، ما الـ data flow، والمتغيرات المهمة',
+        vulnerabilities: 'ابحث عن جميع الثغرات الأمنية. لكل ثغرة: الموقع، النوع، الخطورة، طريقة الاستغلال، والإصلاح',
+        algorithm: 'استخرج الخوارزمية الأساسية واشرحها مع تعقيد الوقت والمساحة',
+        rewrite: 'أعد كتابة هذا الكود بشكل أوضح مع تعليقات مفصلة',
+        flow: 'صف تدفق التنفيذ خطوة بخطوة كاملاً'
+      };
+      return `أنت خبير هندسة عكسية وتحليل كود. ${goalMap[opts.goal]}.
+اللغة: ${opts.lang === 'auto' ? 'حدد تلقائياً' : opts.lang}
+
+الكود:
+\`\`\`
+${content}
+\`\`\`
+
+نظّم إجابتك هكذا:
+=== نظرة عامة ===
+=== التحليل التفصيلي ===
+=== النتائج الرئيسية ===
+=== ملاحظات وتوصيات ===
+
+أجب بالعربية بشكل تقني ودقيق.`;
+    }
+  },
+  binary: {
+    placeholder: 'الصق hex dump هنا...\n\nمثال:\n4D 5A 90 00 03 00 00 00 04 00 00 00 FF FF 00 00',
+    options: [
+      { id: 'filetype', label: 'نوع الملف', opts: [['auto','تحديد تلقائي'],['pe','PE / EXE'],['elf','ELF (Linux)'],['shellcode','Shellcode'],['network','Network Packet'],['custom','بروتوكول مخصص']] },
+      { id: 'goal', label: 'هدف التحليل', opts: [['structure','تحليل الهيكل'],['strings','استخراج النصوص'],['imports','استخراج الـ imports'],['suspicious','بحث عن شيء مريب']] }
+    ],
+    tag: { label: 'BINARY / HEX', cls: 'tag-orange' },
+    buildPrompt(content, opts) {
+      const goalMap = {
+        structure: 'حلل هيكل الملف: headers, sections, magic bytes, وكل حقل مهم',
+        strings: 'استخرج جميع الـ printable strings ووضح أهميتها',
+        imports: 'استخرج جميع الدوال والمكتبات المستوردة',
+        suspicious: 'ابحث عن علامات malware أو كود خبيث'
+      };
+      return `أنت خبير تحليل ثنائي وأمن معلومات. ${goalMap[opts.goal]}.
+نوع الملف: ${opts.filetype}
+
+البيانات:
+\`\`\`
+${content}
+\`\`\`
+
+نظّم إجابتك بأقسام واضحة. أجب بالعربية.`;
+    }
+  },
+  api: {
+    placeholder: 'الصق HTTP requests أو بروتوكول...\n\nمثال:\nPOST /api/v2/auth HTTP/1.1\nHost: example.com\n\n{"user":"test","pass":"123"}',
+    options: [
+      { id: 'proto', label: 'البروتوكول', opts: [['http','HTTP / REST'],['graphql','GraphQL'],['websocket','WebSocket'],['grpc','gRPC'],['custom','مخصص']] },
+      { id: 'goal', label: 'هدف التحليل', opts: [['document','توثيق الـ API'],['auth','تحليل المصادقة'],['replicate','كود Python client'],['security','فحص أمني']] }
+    ],
+    tag: { label: 'API / PROTOCOL', cls: 'tag-green' },
+    buildPrompt(content, opts) {
+      const goalMap = {
+        document: 'وثّق هذا الـ API: endpoints, parameters, request/response schemas, authentication',
+        auth: 'حلل نظام المصادقة: الآليات، نقاط الضعف، التوصيات',
+        replicate: 'اكتب Python script كامل يقوم بنفس هذه الطلبات',
+        security: 'افحص أمنياً: authentication issues, injection points, misconfigurations'
+      };
+      return `أنت خبير تحليل APIs وأمن شبكات. ${goalMap[opts.goal]}.
+البروتوكول: ${opts.proto}
+
+البيانات:
+\`\`\`
+${content}
+\`\`\`
+
+نظّم إجابتك بشكل منطقي. أجب بالعربية.`;
+    }
+  },
+  deobfuscate: {
+    placeholder: 'الصق الكود المشفر أو المعتم...\n\nمثال: base64, packed JS, obfuscated PHP...',
+    options: [
+      { id: 'enctype', label: 'نوع التشفير', opts: [['auto','تحديد تلقائي'],['base64','Base64'],['minified','Minified JS'],['packed','Packed/Compressed'],['hex','Hex Encoded'],['custom','مخصص']] },
+      { id: 'goal', label: 'المطلوب', opts: [['clean','كود نظيف مقروء'],['explain','شرح ماذا يفعل'],['both','الاثنان معاً']] }
+    ],
+    tag: { label: 'DEOBFUSCATE', cls: 'tag-purple' },
+    buildPrompt(content, opts) {
+      const goalMap = {
+        clean: 'فك تشفير هذا الكود واعطني نسخة نظيفة مع تعليقات',
+        explain: 'فك التشفير واشرح ماذا يفعل هذا الكود',
+        both: 'فك التشفير + نسخة نظيفة مع تعليقات + شرح مفصل'
+      };
+      return `أنت خبير deobfuscation. ${goalMap[opts.goal]}.
+نوع التشفير: ${opts.enctype}
+
+الكود:
+\`\`\`
+${content}
+\`\`\`
+
+أجب بالعربية.`;
+    }
+  }
+};
+
+let currentTab = 'code';
+let apiKey = localStorage.getItem('re_api_key') || '';
+
+window.onload = () => {
+  if (apiKey) {
+    document.getElementById('api-key').value = apiKey;
+    document.getElementById('key-status').innerHTML = '<span class="key-ok">✓ محفوظ</span>';
+  }
+  renderOptions();
+};
+
+function saveKey() {
+  apiKey = document.getElementById('api-key').value.trim();
+  if (apiKey) {
+    localStorage.setItem('re_api_key', apiKey);
+    document.getElementById('key-status').innerHTML = '<span class="key-ok">✓ تم الحفظ</span>';
+  }
+}
+
+function setTab(tab, btn) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('main-input').placeholder = TABS[tab].placeholder;
+  document.getElementById('main-input').value = '';
+  document.getElementById('output-area').innerHTML = placeholder();
+  renderOptions();
+}
+
+function placeholder() {
+  return `<div class="placeholder-msg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><p>في انتظار التحليل...</p></div>`;
+}
+
+function renderOptions() {
+  const bar = document.getElementById('options-bar');
+  bar.innerHTML = '';
+  TABS[currentTab].options.forEach(opt => {
+    const g = document.createElement('div');
+    g.className = 'select-group';
+    g.innerHTML = `<label>${opt.label}</label><select id="opt-${opt.id}">${opt.opts.map(([v,l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
+    bar.appendChild(g);
+  });
+}
+
+function getOpts() {
+  const opts = {};
+  TABS[currentTab].options.forEach(o => {
+    const el = document.getElementById('opt-' + o.id);
+    if (el) opts[o.id] = el.value;
+  });
+  return opts;
+}
+
+function clearInput() { document.getElementById('main-input').value = ''; }
+
+async function pasteClipboard() {
+  try {
+    document.getElementById('main-input').value = await navigator.clipboard.readText();
+  } catch(e) {
+    alert('تأكد من السماح بالوصول إلى الحافظة');
+  }
+}
+
+function copyOutput() {
+  navigator.clipboard.writeText(document.getElementById('output-area').innerText).then(() => {
+    setStatus('تم النسخ ✓');
+    setTimeout(() => setStatus('جاهز'), 2000);
+  });
+}
+
+function saveOutput() {
+  const blob = new Blob([document.getElementById('output-area').innerText], { type: 'text/plain;charset=utf-8' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `re-analysis-${Date.now()}.txt` });
+  a.click();
+}
+
+function setStatus(msg) { document.getElementById('status-text').textContent = msg; }
+
+async function analyze() {
+  const content = document.getElementById('main-input').value.trim();
+  if (!content) { alert('الصق محتوى أولاً'); return; }
+
+  const key = document.getElementById('api-key').value.trim() || apiKey;
+  if (!key) { alert('أدخل Anthropic API Key أولاً'); return; }
+
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div> جاري التحليل...';
+  setStatus('يعمل...');
+
+  const outputArea = document.getElementById('output-area');
+  outputArea.innerHTML = `<div class="loading"><div class="loading-dots"><span></span><span></span><span></span></div> جاري التحليل...</div>`;
+
+  const opts = getOpts();
+  const prompt = TABS[currentTab].buildPrompt(content, opts);
+  const tabInfo = TABS[currentTab].tag;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+
+    if (data.error) {
+      outputArea.innerHTML = `<div class="output-content" style="color:var(--red)">خطأ: ${data.error.message}</div>`;
+      setStatus('خطأ');
+      return;
+    }
+
+    const text = (data.content?.map(b => b.text || '').join('') || 'لم يوجد رد.')
+      .replace(/===(.*?)===/g, '<span class="section-title">══$1══</span>')
+      .replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--accent)">$1</strong>')
+      .replace(/`([^`]+)`/g, '<code style="background:rgba(0,212,170,0.1);color:var(--accent);padding:1px 5px;border-radius:3px;font-family:var(--mono)">$1</code>');
+
+    outputArea.innerHTML = `
+      <div class="meta-row">
+        <span class="tag ${tabInfo.cls}">${tabInfo.label}</span>
+        <span class="tag tag-green">DONE</span>
+        <button class="copy-result" onclick="copyOutput()">نسخ النتيجة</button>
+      </div>
+      <div class="output-content has-result">${text}</div>`;
+
+    setStatus('اكتمل التحليل ✓');
+  } catch(e) {
+    outputArea.innerHTML = `<div class="output-content" style="color:var(--red)">خطأ في الاتصال: ${e.message}</div>`;
+    setStatus('خطأ');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg> تحليل الآن`;
+  }
+}
+
+document.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 'Enter') analyze(); });
+</script>
+</body>
+</html>
